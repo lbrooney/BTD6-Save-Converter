@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BTD6 Save Converter</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #21262d;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --steam: #1a9fff;
+      --steam-dim: #0d4f80;
+      --arcade: #ff6b35;
+      --arcade-dim: #7a3018;
+      --green: #3fb950;
+      --red: #f85149;
+      --radius: 10px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ──────────────────────────────────────────────────── */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header .logo {
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    header h1 {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    header p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* ── Main ────────────────────────────────────────────────────── */
+    main {
+      flex: 1;
+      max-width: 680px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 32px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ── Drop zone ───────────────────────────────────────────────── */
+    #drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+      user-select: none;
+    }
+
+    #drop-zone:hover,
+    #drop-zone.drag-over {
+      border-color: var(--steam);
+      background: rgba(26, 159, 255, .05);
+    }
+
+    #drop-zone .icon {
+      font-size: 36px;
+      margin-bottom: 12px;
+    }
+
+    #drop-zone .primary {
+      font-size: 15px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    #drop-zone .secondary {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    #file-input {
+      display: none;
+    }
+
+    /* ── Cards ───────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .card-header h2 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 20px;
+    }
+
+    .badge-steam {
+      background: var(--steam-dim);
+      color: var(--steam);
+    }
+
+    .badge-arcade {
+      background: var(--arcade-dim);
+      color: var(--arcade);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 6px 16px;
+      font-size: 14px;
+    }
+
+    .info-label {
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .info-value {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .info-value code {
+      font-family: ui-monospace, "SF Mono", Consolas, monospace;
+      font-size: 12px;
+      background: var(--surface-2);
+      padding: 1px 5px;
+      border-radius: 4px;
+      word-break: break-all;
+    }
+
+    .changes-list {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .changes-list p {
+      margin-bottom: 4px;
+    }
+
+    .changes-list .tag {
+      display: inline-block;
+      font-family: ui-monospace, "SF Mono", Consolas, monospace;
+      font-size: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 0 5px;
+      border-radius: 4px;
+      color: var(--text);
+    }
+
+    .changes-list .arrow {
+      color: var(--green);
+      margin: 0 4px;
+    }
+
+    /* ── Buttons ─────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s, filter .15s;
+      width: 100%;
+    }
+
+    .btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn:active {
+      filter: brightness(0.9);
+    }
+
+    .btn:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+      filter: none;
+    }
+
+    .btn-steam {
+      background: var(--steam);
+      color: #000;
+    }
+
+    .btn-arcade {
+      background: var(--arcade);
+      color: #000;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-2);
+      filter: none;
+    }
+
+    /* ── Error / status ──────────────────────────────────────────── */
+    .error-box {
+      background: rgba(248, 81, 73, .1);
+      border: 1px solid var(--red);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      font-size: 14px;
+      color: var(--red);
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, .2);
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ── Hidden utility ──────────────────────────────────────────── */
+    .hidden {
+      display: none !important;
+    }
+
+    /* ── Footer ──────────────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 16px 24px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    footer a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      color: var(--text);
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="logo">🎈</div>
+    <div>
+      <h1>BTD6 Save Converter</h1>
+      <p>Convert save files between Apple Arcade and Steam</p>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- Drop zone -->
+    <div id="drop-zone" role="button" tabindex="0" aria-label="Upload save file">
+      <div class="icon">☁️</div>
+      <p class="primary">Drop your <code style="font-family:monospace;font-size:14px">Profile.Save</code> here</p>
+      <p class="secondary">or click to browse &nbsp;·&nbsp; Apple Arcade and Steam saves supported</p>
+      <input type="file" id="file-input" accept=".Save,.save">
+    </div>
+
+    <!-- Error box -->
+    <div id="error-box" class="error-box hidden">
+      <span>⚠️</span>
+      <span id="error-msg"></span>
+    </div>
+
+    <!-- Source info card -->
+    <div id="source-card" class="card hidden">
+      <div class="card-header">
+        <h2>Loaded save</h2>
+        <span id="source-badge" class="badge"></span>
+      </div>
+      <div id="source-info" class="info-grid"></div>
+      <div id="source-changes" class="changes-list hidden"></div>
+    </div>
+
+    <!-- Convert button -->
+    <button id="convert-btn" class="btn hidden" disabled></button>
+
+    <!-- Converted / result card -->
+    <div id="result-card" class="card hidden">
+      <div class="card-header">
+        <h2>Converted save</h2>
+        <span id="result-badge" class="badge"></span>
+      </div>
+      <div id="result-info" class="info-grid"></div>
+      <div style="margin-top: 16px;">
+        <button id="download-btn" class="btn btn-ghost">⬇ Download Profile.Save</button>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>
+    <a href="https://github.com/lbrooney/BTD6-Save-Converter" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://github.com/lbrooney/BTD6-Save-Converter/blob/main/REVERSE_ENGINEERING.md" target="_blank" rel="noopener">How it works</a>
+  </footer>
+
+  <script>
+    "use strict";
+
+    // ── Constants ──────────────────────────────────────────────────────────────
+    const DUMMY_HEADER = 44;
+    const PWD_IDX_LEN = 8;
+    const SALT_LEN = 24;
+    const DATA_OFFSET = DUMMY_HEADER + PWD_IDX_LEN + SALT_LEN; // 76
+
+    const PASSWORD = "11";
+    const ITERATIONS = 10;
+
+    const PLATFORM_STEAM = 18;
+    const PLATFORM_ARCADE = 95;
+    const SKU_STEAM = 1136;
+    const SKU_ARCADE = 1108;
+
+    const PLATFORM_NAME = { [PLATFORM_STEAM]: "Steam", [PLATFORM_ARCADE]: "Apple Arcade" };
+    const SKU_NAME = { [SKU_STEAM]: "Steam", [SKU_ARCADE]: "Apple Arcade" };
+
+    // ── Crypto helpers ─────────────────────────────────────────────────────────
+
+    /**
+     * Derives the AES-128 key and IV from a salt using PBKDF2-HMAC-SHA1.
+     *
+     * NinjaKiwi's convention splits the 32-byte PBKDF2 output as:
+     *   bytes  0–15 → IV
+     *   bytes 16–31 → key
+     *
+     * @param {Uint8Array} salt - The 24-byte salt read from the save file at offset 52.
+     * @returns {Promise<{iv: Uint8Array, key: Uint8Array}>}
+     */
+    async function deriveKeyAndIv(salt) {
+      const keyMaterial = await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(PASSWORD),
+        "PBKDF2",
+        false,
+        ["deriveBits"],
+      );
+      const bits = await crypto.subtle.deriveBits(
+        { name: "PBKDF2", hash: "SHA-1", salt, iterations: ITERATIONS },
+        keyMaterial,
+        256,
+      );
+      const arr = new Uint8Array(bits);
+      return { iv: arr.slice(0, 16), key: arr.slice(16, 32) };
+    }
+
+    /**
+     * Decrypts AES-128-CBC ciphertext. SubtleCrypto removes PKCS#7 padding automatically,
+     * so the returned buffer is the exact plaintext with no trailing padding bytes.
+     *
+     * @param {Uint8Array} data - Ciphertext (length must be a multiple of 16).
+     * @param {Uint8Array} key  - 16-byte AES key.
+     * @param {Uint8Array} iv   - 16-byte initialisation vector.
+     * @returns {Promise<Uint8Array>} Plaintext.
+     */
+    async function aesDecrypt(data, key, iv) {
+      const k = await crypto.subtle.importKey("raw", key, "AES-CBC", false, ["decrypt"]);
+      return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-CBC", iv }, k, data));
+    }
+
+    /**
+     * Encrypts plaintext with AES-128-CBC. SubtleCrypto adds PKCS#7 padding automatically,
+     * so the returned buffer is always a multiple of 16 bytes.
+     *
+     * @param {Uint8Array} data - Plaintext to encrypt.
+     * @param {Uint8Array} key  - 16-byte AES key.
+     * @param {Uint8Array} iv   - 16-byte initialisation vector.
+     * @returns {Promise<Uint8Array>} Ciphertext (padded).
+     */
+    async function aesEncrypt(data, key, iv) {
+      const k = await crypto.subtle.importKey("raw", key, "AES-CBC", false, ["encrypt"]);
+      return new Uint8Array(await crypto.subtle.encrypt({ name: "AES-CBC", iv }, k, data));
+    }
+
+    /**
+     * Decompresses zlib-wrapped deflate data (RFC 1950).
+     *
+     * Uses the browser's `DecompressionStream("deflate")`, which expects the two-byte
+     * zlib header (e.g. `78 9C`) and trailing Adler-32 checksum produced by Python's
+     * `zlib.compress()` — making this directly compatible with the Python converter.
+     *
+     * @param {Uint8Array} data - Compressed bytes.
+     * @returns {Promise<Uint8Array>} Decompressed bytes.
+     */
+    async function inflate(data) {
+      const ds = new DecompressionStream("deflate");
+      const writer = ds.writable.getWriter();
+      writer.write(data);
+      writer.close();
+      return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+    }
+
+    /**
+     * Compresses data to zlib-wrapped deflate format (RFC 1950).
+     *
+     * Uses the browser's `CompressionStream("deflate")`, which produces output
+     * with a zlib header and Adler-32 checksum. Python's `zlib.decompress()` and
+     * the BTD6 game client can both decompress this output directly.
+     *
+     * @param {Uint8Array} data - Raw bytes to compress.
+     * @returns {Promise<Uint8Array>} Compressed bytes.
+     */
+    async function deflate(data) {
+      const cs = new CompressionStream("deflate");
+      const writer = cs.writable.getWriter();
+      writer.write(data);
+      writer.close();
+      return new Uint8Array(await new Response(cs.readable).arrayBuffer());
+    }
+
+    // ── Save file I/O ──────────────────────────────────────────────────────────
+
+    /**
+     * @typedef {Object} ParsedSave
+     * @property {Object}     save       - Deserialised save data.
+     * @property {number}     platformId - Platform identifier from the file header (18=Steam, 95=Apple Arcade).
+     * @property {Uint8Array} rawHeader  - The original 44-byte header, preserved for round-tripping metadata.
+     */
+
+    /**
+     * Reads and fully decrypts a BTD6 `.Save` file from an ArrayBuffer.
+     *
+     * Pipeline: header parse → PBKDF2 key derivation → AES-128-CBC decrypt
+     *           → zlib inflate → UTF-8 decode (strips BOM) → JSON.parse
+     *
+     * @param {ArrayBuffer} buffer - Raw bytes of the `.Save` file.
+     * @returns {Promise<ParsedSave>}
+     * @throws {Error} If the file is too small, has an unexpected version, fails
+     *                 decryption, fails decompression, or is not valid JSON.
+     */
+    async function readSave(buffer) {
+      const data = new Uint8Array(buffer);
+
+      if (data.length < DATA_OFFSET + 16) {
+        throw new Error("File is too small to be a valid BTD6 save.");
+      }
+
+      const view = new DataView(buffer);
+      const version = view.getUint32(0, /* littleEndian */ true);
+      if (version !== 1) {
+        throw new Error(`Unexpected file version: ${version}. Is this a BTD6 save?`);
+      }
+
+      const platformId = view.getUint32(8, true);
+      const salt = data.slice(DUMMY_HEADER + PWD_IDX_LEN, DATA_OFFSET);
+      const encrypted = data.slice(DATA_OFFSET);
+
+      if (encrypted.length % 16 !== 0) {
+        throw new Error("Encrypted payload is not block-aligned. The file may be corrupt.");
+      }
+
+      const { key, iv } = await deriveKeyAndIv(salt);
+
+      let decrypted;
+      try {
+        decrypted = await aesDecrypt(encrypted, key, iv);
+      } catch {
+        throw new Error("Decryption failed. The file may not be a standard BTD6 save.");
+      }
+
+      let decompressed;
+      try {
+        decompressed = await inflate(decrypted);
+      } catch {
+        throw new Error("Decompression failed after decryption. The file may be corrupt.");
+      }
+
+      const raw = new TextDecoder("utf-8").decode(decompressed);
+      const text = raw.charCodeAt(0) === 0xFEFF ? raw.slice(1) : raw; // strip BOM
+
+      let save;
+      try {
+        save = JSON.parse(text);
+      } catch {
+        throw new Error("Could not parse save data as JSON.");
+      }
+
+      return {
+        save,
+        platformId,
+        rawHeader: data.slice(0, DUMMY_HEADER),
+      };
+    }
+
+    /**
+     * Serialises, compresses, and re-encrypts a save object into a `.Save` file.
+     *
+     * Pipeline: JSON.stringify → prepend UTF-8 BOM → zlib deflate
+     *           → fresh random salt → PBKDF2 key derivation → AES-128-CBC encrypt
+     *           → assemble header + password-index + salt + ciphertext
+     *
+     * A new random salt is generated on every call so that the output bytes are
+     * never identical to the input even when the JSON content is unchanged.
+     *
+     * @param {Object}     save        - Deserialised save data to write.
+     * @param {number}     platformId  - Target platform ID to embed in the header.
+     * @param {Uint8Array} [rawHeader] - Original 44-byte header to use as the base
+     *                                   (only bytes 0–7 and 8–11 are overwritten).
+     *                                   If omitted a minimal header is generated.
+     * @returns {Promise<Uint8Array>} Complete `.Save` file bytes.
+     */
+    async function writeSave(save, platformId, rawHeader) {
+      // Serialize: BOM + compact JSON (no extra whitespace)
+      const jsonText = "\uFEFF" + JSON.stringify(save);
+      const jsonBytes = new TextEncoder().encode(jsonText);
+
+      const compressed = await deflate(jsonBytes);
+
+      const salt = crypto.getRandomValues(new Uint8Array(SALT_LEN));
+      const { key, iv } = await deriveKeyAndIv(salt);
+      const encrypted = await aesEncrypt(compressed, key, iv);
+
+      // Reconstruct the 44-byte header, updating only the platform ID
+      const header = new Uint8Array(DUMMY_HEADER);
+      if (rawHeader) header.set(rawHeader.slice(0, DUMMY_HEADER));
+      const hv = new DataView(header.buffer);
+      hv.setUint32(0, 1, true); // version
+      hv.setUint32(4, 36, true); // inner_size
+      hv.setUint32(8, platformId, true); // platform_id
+
+      const pwdIdx = new Uint8Array(PWD_IDX_LEN);
+      pwdIdx[0] = 2; // BTD6's slot in NinjaKiwi's password table
+
+      const out = new Uint8Array(DUMMY_HEADER + PWD_IDX_LEN + SALT_LEN + encrypted.length);
+      let off = 0;
+      out.set(header, off); off += DUMMY_HEADER;
+      out.set(pwdIdx, off); off += PWD_IDX_LEN;
+      out.set(salt, off); off += SALT_LEN;
+      out.set(encrypted, off);
+
+      return out;
+    }
+
+    // ── Conversion logic ───────────────────────────────────────────────────────
+
+    /**
+     * Returns a deep clone of `save` with platform-specific JSON fields patched
+     * for `targetPlatform`. The original object is never mutated.
+     *
+     * Fields modified for Steam:
+     *   - `savedBySkuId`            → {@link SKU_STEAM} (1136)
+     *   - `pendingSteamAttribution` → `""` (Steam expects a string, not null)
+     *   - `trophiesWalletId`        → `null` (Apple Arcade Game Center wallet, irrelevant on Steam)
+     *
+     * Fields modified for Apple Arcade:
+     *   - `savedBySkuId`            → {@link SKU_ARCADE} (1108)
+     *   - `pendingSteamAttribution` → `null`
+     *
+     * @param {Object} save           - Parsed save data.
+     * @param {number} targetPlatform - {@link PLATFORM_STEAM} or {@link PLATFORM_ARCADE}.
+     * @returns {Object} Patched save object.
+     */
+    function applyConversion(save, targetPlatform) {
+      const out = structuredClone(save);
+
+      if (targetPlatform === PLATFORM_STEAM) {
+        out.savedBySkuId = SKU_STEAM;
+        // Steam expects an empty string here, not null
+        if (out.pendingSteamAttribution == null) out.pendingSteamAttribution = "";
+        // Apple Arcade's Game Center trophy wallet is irrelevant on Steam
+        if (out.trophiesWalletId != null) out.trophiesWalletId = null;
+      } else {
+        out.savedBySkuId = SKU_ARCADE;
+        out.pendingSteamAttribution = null;
+      }
+
+      return out;
+    }
+
+    /**
+     * @typedef {Object} FieldChange
+     * @property {string} field - JSON field name that will be modified.
+     * @property {string} from  - Current value as a display string.
+     * @property {string} to    - New value as a display string.
+     */
+
+    /**
+     * Returns a list of JSON field changes that {@link applyConversion} would make,
+     * without modifying anything. Used to populate the "Changes that will be applied"
+     * preview in the UI before the user commits to converting.
+     *
+     * @param {Object} save           - Current parsed save data.
+     * @param {number} targetPlatform - {@link PLATFORM_STEAM} or {@link PLATFORM_ARCADE}.
+     * @returns {FieldChange[]}
+     */
+    function describeChanges(save, targetPlatform) {
+      const changes = [];
+
+      const fromSku = save.savedBySkuId;
+      const toSku = targetPlatform === PLATFORM_STEAM ? SKU_STEAM : SKU_ARCADE;
+      if (fromSku !== toSku) {
+        changes.push({
+          field: "savedBySkuId",
+          from: String(fromSku),
+          to: String(toSku),
+        });
+      }
+
+      if (targetPlatform === PLATFORM_STEAM && save.pendingSteamAttribution == null) {
+        changes.push({ field: "pendingSteamAttribution", from: "null", to: '""' });
+      }
+      if (targetPlatform === PLATFORM_STEAM && save.trophiesWalletId != null) {
+        changes.push({ field: "trophiesWalletId", from: `"${save.trophiesWalletId}"`, to: "null" });
+      }
+      if (targetPlatform === PLATFORM_ARCADE && save.pendingSteamAttribution != null) {
+        changes.push({ field: "pendingSteamAttribution", from: `"${save.pendingSteamAttribution}"`, to: "null" });
+      }
+
+      return changes;
+    }
+
+    // ── UI helpers ─────────────────────────────────────────────────────────────
+
+    /**
+     * Formats a save field value for display.
+     * Numbers are rendered with locale-aware thousands separators; null/undefined
+     * become an em-dash.
+     *
+     * @param {number|string|null|undefined} n
+     * @returns {string}
+     */
+    const fmt = (n) =>
+      n == null ? "—" : typeof n === "number" ? n.toLocaleString() : String(n);
+
+    /**
+     * @typedef {Object} PlatformBadge
+     * @property {string} name - Human-readable platform name.
+     * @property {string} cls  - CSS class to apply to the badge element (`badge-steam` or `badge-arcade`).
+     * @property {string} icon - Emoji icon for the platform.
+     */
+
+    /**
+     * Returns display metadata for a given platform ID.
+     *
+     * @param {number} platformId - Value from the file header at bytes 8–11.
+     * @returns {PlatformBadge}
+     */
+    function platformBadge(platformId) {
+      const name = PLATFORM_NAME[platformId] ?? `Unknown (${platformId})`;
+      const cls = platformId === PLATFORM_STEAM ? "badge-steam" : "badge-arcade";
+      const icon = platformId === PLATFORM_STEAM ? "🎮" : "🕹️";
+      return { name, cls, icon };
+    }
+
+    /**
+     * Builds the inner HTML for a save-info grid, showing key stats from `save`
+     * alongside the platform badge derived from `platformId`.
+     *
+     * @param {Object} save       - Parsed save data.
+     * @param {number} platformId - Platform ID from the file header.
+     * @returns {string} HTML string of `<span>` pairs ready to inject into a `.info-grid`.
+     */
+    function buildInfoGrid(save, platformId) {
+      const badge = platformBadge(platformId);
+      const skuName = SKU_NAME[save.savedBySkuId] ?? `Unknown (${save.savedBySkuId})`;
+
+      const rows = [
+        ["Platform (header)", `${badge.icon} ${badge.name}`],
+        ["savedBySkuId", `${save.savedBySkuId} (${skuName})`],
+        ["Game version", save.savedByGameVersion ?? "—"],
+        ["Rank", fmt(save.rank)],
+        ["XP", fmt(save.xp)],
+        ["Monkey Money", fmt(save.monkeyMoney)],
+        ["Trophies", fmt(save.trophies)],
+        ["Owner ID", save.ownerID ?? "—"],
+        ["Saved at", save.timeStamp ? save.timeStamp.replace("T", " ").slice(0, 19) : "—"],
+      ];
+
+      return rows.map(([label, value]) => {
+        const isId = label === "Owner ID";
+        return `
+      <span class="info-label">${label}</span>
+      <span class="info-value">${isId ? `<code>${value}</code>` : escHtml(String(value))}</span>
+    `;
+      }).join("");
+    }
+
+    /**
+     * Escapes `&`, `<`, and `>` in a string for safe injection into innerHTML.
+     *
+     * @param {string} s
+     * @returns {string}
+     */
+    function escHtml(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    /**
+     * Displays an error message in the on-page error box.
+     *
+     * @param {string} msg - Human-readable error text.
+     */
+    function showError(msg) {
+      const box = document.getElementById("error-box");
+      document.getElementById("error-msg").textContent = msg;
+      box.classList.remove("hidden");
+    }
+
+    /** Hides the on-page error box. */
+    function clearError() {
+      document.getElementById("error-box").classList.add("hidden");
+    }
+
+    // ── Application state ──────────────────────────────────────────────────────
+
+    /**
+     * Top-level mutable application state. All async handlers read from and write
+     * to this object rather than passing data through the call stack.
+     *
+     * @type {{
+     *   rawBuffer:      ArrayBuffer|null,
+     *   parsedSave:     ParsedSave|null,
+     *   convertedBytes: Uint8Array|null,
+     * }}
+     */
+    let state = {
+      rawBuffer: null,      // ArrayBuffer of the loaded file
+      parsedSave: null,     // { save, platformId, rawHeader }
+      convertedBytes: null, // Uint8Array ready for download
+    };
+
+    // ── File loading ───────────────────────────────────────────────────────────
+
+    /**
+     * Entry point for file loading. Reads the `File`, decrypts the save, and
+     * populates the source-info card and convert button in the UI.
+     *
+     * Handles its own error display; callers do not need to catch rejections.
+     *
+     * @param {File} file - The `.Save` file selected by the user.
+     * @returns {Promise<void>}
+     */
+    async function loadFile(file) {
+      clearError();
+      resetResult();
+
+      const convertBtn = document.getElementById("convert-btn");
+      convertBtn.innerHTML = `<span class="spinner"></span> Reading…`;
+      convertBtn.disabled = true;
+      convertBtn.classList.remove("hidden");
+
+      let buffer;
+      try {
+        buffer = await file.arrayBuffer();
+      } catch {
+        showError("Could not read the file.");
+        convertBtn.classList.add("hidden");
+        return;
+      }
+
+      let parsed;
+      try {
+        parsed = await readSave(buffer);
+      } catch (err) {
+        showError(err.message);
+        convertBtn.classList.add("hidden");
+        return;
+      }
+
+      state.rawBuffer = buffer;
+      state.parsedSave = parsed;
+
+      const { save, platformId } = parsed;
+      const targetPlatform = platformId === PLATFORM_ARCADE ? PLATFORM_STEAM : PLATFORM_ARCADE;
+      const targetBadge = platformBadge(targetPlatform);
+      const sourceBadge = platformBadge(platformId);
+
+      // Populate source card
+      const sourceBadgeEl = document.getElementById("source-badge");
+      sourceBadgeEl.textContent = `${sourceBadge.icon} ${sourceBadge.name}`;
+      sourceBadgeEl.className = `badge ${sourceBadge.cls}`;
+      document.getElementById("source-info").innerHTML = buildInfoGrid(save, platformId);
+
+      // Show pending changes
+      const changes = describeChanges(save, targetPlatform);
+      const changesEl = document.getElementById("source-changes");
+      if (changes.length > 0) {
+        changesEl.innerHTML = `<p style="margin-bottom:8px;font-weight:600;color:var(--text)">Changes that will be applied:</p>` +
+          changes.map(c =>
+            `<p><span class="tag">${escHtml(c.field)}</span>`
+            + ` <span class="arrow">→</span> `
+            + `<span class="tag">${escHtml(c.to)}</span></p>`
+          ).join("");
+        changesEl.classList.remove("hidden");
+      } else {
+        changesEl.classList.add("hidden");
+      }
+
+      document.getElementById("source-card").classList.remove("hidden");
+
+      // Configure convert button
+      const btnClass = targetPlatform === PLATFORM_STEAM ? "btn-steam" : "btn-arcade";
+      const btnLabel = targetPlatform === PLATFORM_STEAM
+        ? `🎮 Convert to Steam`
+        : `🕹️ Convert to Apple Arcade`;
+      convertBtn.className = `btn ${btnClass}`;
+      convertBtn.innerHTML = btnLabel;
+      convertBtn.disabled = false;
+    }
+
+    // ── Conversion ─────────────────────────────────────────────────────────────
+
+    /**
+     * Converts the currently loaded save to the opposite platform, re-encrypts it,
+     * and populates the result card with a download button.
+     *
+     * After a successful conversion, `state.parsedSave` is updated to the converted
+     * save so that clicking the button again converts back in the other direction.
+     *
+     * Handles its own error display; callers do not need to catch rejections.
+     *
+     * @returns {Promise<void>}
+     */
+    async function runConversion() {
+      const { save, platformId, rawHeader } = state.parsedSave;
+      const targetPlatform = platformId === PLATFORM_ARCADE ? PLATFORM_STEAM : PLATFORM_ARCADE;
+
+      const convertBtn = document.getElementById("convert-btn");
+      convertBtn.disabled = true;
+      convertBtn.innerHTML = `<span class="spinner"></span> Converting…`;
+
+      resetResult();
+
+      let convertedSave;
+      try {
+        convertedSave = applyConversion(save, targetPlatform);
+      } catch (err) {
+        showError(`Conversion failed: ${err.message}`);
+        convertBtn.disabled = false;
+        convertBtn.innerHTML = targetPlatform === PLATFORM_STEAM
+          ? "🎮 Convert to Steam"
+          : "🕹️ Convert to Apple Arcade";
+        return;
+      }
+
+      let bytes;
+      try {
+        bytes = await writeSave(convertedSave, targetPlatform, rawHeader);
+      } catch (err) {
+        showError(`Re-encryption failed: ${err.message}`);
+        convertBtn.disabled = false;
+        return;
+      }
+
+      state.convertedBytes = bytes;
+
+      // Populate result card
+      const targetBadge = platformBadge(targetPlatform);
+      const resultBadgeEl = document.getElementById("result-badge");
+      resultBadgeEl.textContent = `${targetBadge.icon} ${targetBadge.name}`;
+      resultBadgeEl.className = `badge ${targetBadge.cls}`;
+      document.getElementById("result-info").innerHTML = buildInfoGrid(convertedSave, targetPlatform);
+      document.getElementById("result-card").classList.remove("hidden");
+
+      // Re-enable button with label for converting back
+      const reverseTarget = targetPlatform === PLATFORM_STEAM ? PLATFORM_ARCADE : PLATFORM_STEAM;
+      const reverseClass = reverseTarget === PLATFORM_STEAM ? "btn-steam" : "btn-arcade";
+      const reverseLabel = reverseTarget === PLATFORM_STEAM ? "🎮 Convert to Steam" : "🕹️ Convert to Apple Arcade";
+      convertBtn.className = `btn ${reverseClass}`;
+      convertBtn.innerHTML = reverseLabel;
+      convertBtn.disabled = false;
+
+      // Update state so clicking again converts the new result
+      state.parsedSave = await readSave(bytes.buffer);
+    }
+
+    /**
+     * Hides the result card and clears any previously converted bytes from state.
+     * Called at the start of {@link loadFile} and {@link runConversion} to reset
+     * the UI to a clean pre-conversion state.
+     */
+    function resetResult() {
+      state.convertedBytes = null;
+      document.getElementById("result-card").classList.add("hidden");
+      document.getElementById("result-info").innerHTML = "";
+    }
+
+    // ── Download ───────────────────────────────────────────────────────────────
+
+    /**
+     * Triggers a browser download of the converted save as `Profile.Save`.
+     * Creates a temporary object URL, clicks it programmatically, then revokes
+     * the URL to release the memory.
+     *
+     * No-ops silently if no converted bytes are available in state.
+     */
+    function downloadResult() {
+      if (!state.convertedBytes) return;
+      const blob = new Blob([state.convertedBytes], { type: "application/octet-stream" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Profile.Save";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ── Event wiring ───────────────────────────────────────────────────────────
+
+    const dropZone = document.getElementById("drop-zone");
+    const fileInput = document.getElementById("file-input");
+    const convertBtn = document.getElementById("convert-btn");
+    const downloadBtn = document.getElementById("download-btn");
+
+    dropZone.addEventListener("click", () => fileInput.click());
+    dropZone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") fileInput.click();
+    });
+
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("drag-over");
+    });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("drag-over"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("drag-over");
+      const file = e.dataTransfer.files[0];
+      if (file) loadFile(file);
+    });
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0];
+      if (file) { loadFile(file); fileInput.value = ""; }
+    });
+
+    convertBtn.addEventListener("click", runConversion);
+    downloadBtn.addEventListener("click", downloadResult);
+
+    // ── Feature detection ──────────────────────────────────────────────────────
+
+    if (typeof CompressionStream === "undefined" || typeof DecompressionStream === "undefined") {
+      showError(
+        "Your browser does not support the CompressionStream API. " +
+        "Please use a recent version of Chrome, Firefox, or Safari."
+      );
+      document.getElementById("drop-zone").style.pointerEvents = "none";
+      document.getElementById("drop-zone").style.opacity = "0.4";
+    }
+  </script>
+
+</body>
+
+</html>

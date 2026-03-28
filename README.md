@@ -2,6 +2,8 @@
 
 Convert BloonsTD6+ (Apple Arcade) save files so they can be loaded by the Steam version of Bloons Tower Defense 6. Conversion in the other direction (Steam → Apple Arcade) is also supported (although it is not required as the Apple Arcade version can load Steam saves).
 
+**[Web app](https://lbrooney.github.io/BTD6-Save-Converter/)** — convert in your browser with no setup required.
+
 ## Background
 
 The Apple Arcade version can load Steam saves natively, but the Steam version rejects Apple Arcade saves. This is because the save file embeds a platform identifier (`savedBySkuId`) that the Steam client checks and refuses if it doesn't match. This tool decrypts the save, patches the relevant fields, and re-encrypts it in a format the Steam client accepts.
